@@ -1,0 +1,241 @@
+diff --git a/src/vs/editor/browser/viewParts/editorViewGpu/editorViewTypes.ts b/src/vs/editor/browser/viewParts/editorViewGpu/editorViewTypes.ts
+index ce6f8f9a2c893f21975b8aa6b84244fbd250cc68..18193e3e7f42e0b93f8b0bc95cf7d80ee5e4f750 100644
+--- a/src/vs/editor/browser/viewParts/editorViewGpu/editorViewTypes.ts
++++ b/src/vs/editor/browser/viewParts/editorViewGpu/editorViewTypes.ts
+@@ -31,7 +31,7 @@ export interface EditorViewConfig {
+ 	indentGuideColors?: number[];
+ 	activeIndentGuideColors?: number[];
+ 	maxIndentGuideOffset?: number;
+-	renderWhitespace?: 'none' | 'boundary' | 'selection' | 'trailing' | 'all';
++	renderWhitespace?: 'none' | 'boundary' | 'selection' | 'trailing' | 'selectionAndTrailing' | 'all';
+ 	whitespaceColor?: number;
+ 	spaceMarker?: string;
+ 	tabMarker?: string;
+diff --git a/src/vs/editor/browser/viewParts/viewLines/viewLine.ts b/src/vs/editor/browser/viewParts/viewLines/viewLine.ts
+index 01554dfcffd6c1d862b0bec0fcdcefff8aaf4e2f..d6ca5f868f3904e90bb1e6000e9806f85c49a365 100644
+--- a/src/vs/editor/browser/viewParts/viewLines/viewLine.ts
++++ b/src/vs/editor/browser/viewParts/viewLines/viewLine.ts
+@@ -93,7 +93,7 @@ export class ViewLine implements IVisibleLine {
+ 		this._options = newOptions;
+ 	}
+ 	public onSelectionChanged(): boolean {
+-		if (isHighContrast(this._options.themeType) || this._renderedViewLine?.input.renderWhitespace === RenderWhitespace.Selection) {
++		if (isHighContrast(this._options.themeType) || this._renderedViewLine?.input.renderWhitespace === RenderWhitespace.Selection || this._renderedViewLine?.input.renderWhitespace === RenderWhitespace.SelectionAndTrailing) {
+ 			this._isMaybeInvalid = true;
+ 			return true;
+ 		}
+@@ -122,7 +122,7 @@ export class ViewLine implements IVisibleLine {
+ 
+ 		// Only send selection information when needed for rendering whitespace
+ 		let selectionsOnLine: OffsetRange[] | null = null;
+-		if (isHighContrast(options.themeType) || renderWhitespace === 'selection') {
++		if (isHighContrast(options.themeType) || renderWhitespace === 'selection' || renderWhitespace === 'selectionAndTrailing') {
+ 			const selections = viewportData.selections;
+ 			for (const selection of selections) {
+ 
+@@ -138,7 +138,7 @@ export class ViewLine implements IVisibleLine {
+ 					if (isHighContrast(options.themeType)) {
+ 						actualInlineDecorations.push(new LineDecoration(startColumn, endColumn, 'inline-selected-text', InlineDecorationType.Regular));
+ 					}
+-					if (renderWhitespace === 'selection') {
++					if (renderWhitespace === 'selection' || renderWhitespace === 'selectionAndTrailing') {
+ 						if (!selectionsOnLine) {
+ 							selectionsOnLine = [];
+ 						}
+diff --git a/src/vs/editor/browser/viewParts/viewLines/viewLineOptions.ts b/src/vs/editor/browser/viewParts/viewLines/viewLineOptions.ts
+index a2bbdab9ae3f8424166986f9e3db6d62d4c58cfb..d1aac2fdc342aefb6e06ef5e9f98484715a72377 100644
+--- a/src/vs/editor/browser/viewParts/viewLines/viewLineOptions.ts
++++ b/src/vs/editor/browser/viewParts/viewLines/viewLineOptions.ts
+@@ -9,7 +9,7 @@ import { EditorOption } from '../../../common/config/editorOptions.js';
+ 
+ export class ViewLineOptions {
+ 	public readonly themeType: ColorScheme;
+-	public readonly renderWhitespace: 'none' | 'boundary' | 'selection' | 'trailing' | 'all';
++	public readonly renderWhitespace: 'none' | 'boundary' | 'selection' | 'trailing' | 'selectionAndTrailing' | 'all';
+ 	public readonly experimentalWhitespaceRendering: 'svg' | 'font' | 'off';
+ 	public readonly renderControlCharacters: boolean;
+ 	public readonly spaceWidth: number;
+diff --git a/src/vs/editor/browser/viewParts/whitespace/whitespace.ts b/src/vs/editor/browser/viewParts/whitespace/whitespace.ts
+index a6322d1b9b880a570a5695e7e86e005c25835e53..e19c0698b83ec38d602d7a8a3650b5ef55e6737e 100644
+--- a/src/vs/editor/browser/viewParts/whitespace/whitespace.ts
++++ b/src/vs/editor/browser/viewParts/whitespace/whitespace.ts
+@@ -56,7 +56,7 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
+ 	}
+ 	public override onCursorStateChanged(e: viewEvents.ViewCursorStateChangedEvent): boolean {
+ 		this._selection = e.selections;
+-		if (this._options.renderWhitespace === 'selection') {
++		if (this._options.renderWhitespace === 'selection' || this._options.renderWhitespace === 'selectionAndTrailing') {
+ 			return true;
+ 		}
+ 		return false;
+@@ -97,7 +97,7 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
+ 			const lineData = this._context.viewModel.getViewLineData(lineNumber);
+ 
+ 			let selectionsOnLine: OffsetRange[] | null = null;
+-			if (this._options.renderWhitespace === 'selection') {
++			if (this._options.renderWhitespace === 'selection' || this._options.renderWhitespace === 'selectionAndTrailing') {
+ 				const selections = this._selection;
+ 				for (const selection of selections) {
+ 
+@@ -129,6 +129,9 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
+ 		if (this._options.renderWhitespace === 'trailing' && lineData.continuesWithWrappedLine) {
+ 			return '';
+ 		}
++		if (this._options.renderWhitespace === 'selectionAndTrailing' && !selections && lineData.continuesWithWrappedLine) {
++			return '';
++		}
+ 		const color = this._context.theme.getColor(editorWhitespaces);
+ 		const USE_SVG = this._options.renderWithSVG;
+ 
+@@ -138,6 +141,8 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
+ 		const fauxIndentLength = lineData.minColumn - 1;
+ 		const onlyBoundary = (this._options.renderWhitespace === 'boundary');
+ 		const onlyTrailing = (this._options.renderWhitespace === 'trailing');
++		// selected whitespace, and trailing whitespace on lines that do not continue on a wrapped line
++		const selectionAndTrailing = (this._options.renderWhitespace === 'selectionAndTrailing');
+ 		const lineHeight = ctx.getLineHeightForLineNumber(lineNumber);
+ 		const middotWidth = this._options.middotWidth;
+ 		const wsmiddotWidth = this._options.wsmiddotWidth;
+@@ -202,7 +207,13 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
+ 				}
+ 			}
+ 
+-			if (selections && !(currentSelection && currentSelection.start <= charIndex && charIndex < currentSelection.endExclusive)) {
++			if (selectionAndTrailing) {
++				const inSelection = !!currentSelection && currentSelection.start <= charIndex && charIndex < currentSelection.endExclusive;
++				const trailing = !continuesWithWrappedLine && (lineIsEmptyOrWhitespace || charIndex > lastNonWhitespaceIndex);
++				if (!inSelection && !trailing) {
++					continue;
++				}
++			} else if (selections && !(currentSelection && currentSelection.start <= charIndex && charIndex < currentSelection.endExclusive)) {
+ 				// If rendering whitespace on selection, check that the charIndex falls within a selection
+ 				continue;
+ 			}
+@@ -284,7 +295,7 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
+ 
+ class WhitespaceOptions {
+ 
+-	public readonly renderWhitespace: 'none' | 'boundary' | 'selection' | 'trailing' | 'all';
++	public readonly renderWhitespace: 'none' | 'boundary' | 'selection' | 'trailing' | 'selectionAndTrailing' | 'all';
+ 	public readonly renderWithSVG: boolean;
+ 	public readonly spaceWidth: number;
+ 	public readonly middotWidth: number;
+diff --git a/src/vs/editor/common/config/editorOptions.ts b/src/vs/editor/common/config/editorOptions.ts
+index 3a37c4560c746d2bdea8f3a6464b042c5cbfc028..9777f6decce6cd2fc185271b0f15695fd40697eb 100644
+--- a/src/vs/editor/common/config/editorOptions.ts
++++ b/src/vs/editor/common/config/editorOptions.ts
+@@ -753,7 +753,7 @@ export interface IEditorOptions {
+ 	 * Enable rendering of whitespace.
+ 	 * Defaults to 'selection'.
+ 	 */
+-	renderWhitespace?: 'none' | 'boundary' | 'selection' | 'trailing' | 'all';
++	renderWhitespace?: 'none' | 'boundary' | 'selection' | 'trailing' | 'selectionAndTrailing' | 'all';
+ 	/**
+ 	 * Enable rendering of control characters.
+ 	 * Defaults to true.
+@@ -6877,14 +6877,15 @@ export const EditorOptions = {
+ 	)),
+ 	renderWhitespace: register(new EditorStringEnumOption(
+ 		EditorOption.renderWhitespace, 'renderWhitespace',
+-		'selection' as 'selection' | 'none' | 'boundary' | 'trailing' | 'all',
+-		['none', 'boundary', 'selection', 'trailing', 'all'] as const,
++		'selection' as 'selection' | 'none' | 'boundary' | 'trailing' | 'selectionAndTrailing' | 'all',
++		['none', 'boundary', 'selection', 'trailing', 'selectionAndTrailing', 'all'] as const,
+ 		{
+ 			enumDescriptions: [
+ 				'',
+ 				nls.localize('renderWhitespace.boundary', "Render whitespace characters except for single spaces between words."),
+ 				nls.localize('renderWhitespace.selection', "Render whitespace characters only on selected text."),
+ 				nls.localize('renderWhitespace.trailing', "Render only trailing whitespace characters."),
++				nls.localize('renderWhitespace.selectionAndTrailing', "Render whitespace characters on selected text, and trailing whitespace characters."),
+ 				''
+ 			],
+ 			description: nls.localize('renderWhitespace', "Controls how the editor should render whitespace characters.")
+diff --git a/src/vs/editor/common/viewLayout/viewLineRenderer.ts b/src/vs/editor/common/viewLayout/viewLineRenderer.ts
+index a30ba1658c2bd03f6b70464b7bd4849160a59845..0915c33c64fd924d1417e67cb22407fff0caa9af 100644
+--- a/src/vs/editor/common/viewLayout/viewLineRenderer.ts
++++ b/src/vs/editor/common/viewLayout/viewLineRenderer.ts
+@@ -19,7 +19,8 @@ export const enum RenderWhitespace {
+ 	Boundary = 1,
+ 	Selection = 2,
+ 	Trailing = 3,
+-	All = 4
++	All = 4,
++	SelectionAndTrailing = 5
+ }
+ 
+ export interface IRenderLineInputOptions {
+@@ -38,7 +39,7 @@ export interface IRenderLineInputOptions {
+ 	middotWidth: number;
+ 	wsmiddotWidth: number;
+ 	stopRenderingLineAfter: number;
+-	renderWhitespace: 'none' | 'boundary' | 'selection' | 'trailing' | 'all';
++	renderWhitespace: 'none' | 'boundary' | 'selection' | 'trailing' | 'selectionAndTrailing' | 'all';
+ 	renderControlCharacters: boolean;
+ 	fontLigatures: boolean;
+ 	selectionsOnLine: OffsetRange[] | null;
+@@ -105,7 +106,7 @@ export class RenderLineInput {
+ 		middotWidth: number,
+ 		wsmiddotWidth: number,
+ 		stopRenderingLineAfter: number,
+-		renderWhitespace: 'none' | 'boundary' | 'selection' | 'trailing' | 'all',
++		renderWhitespace: 'none' | 'boundary' | 'selection' | 'trailing' | 'selectionAndTrailing' | 'all',
+ 		renderControlCharacters: boolean,
+ 		fontLigatures: boolean,
+ 		selectionsOnLine: OffsetRange[] | null,
+@@ -136,7 +137,9 @@ export class RenderLineInput {
+ 						? RenderWhitespace.Selection
+ 						: renderWhitespace === 'trailing'
+ 							? RenderWhitespace.Trailing
+-							: RenderWhitespace.None
++							: renderWhitespace === 'selectionAndTrailing'
++								? RenderWhitespace.SelectionAndTrailing
++								: RenderWhitespace.None
+ 		);
+ 		this.renderControlCharacters = renderControlCharacters;
+ 		this.fontLigatures = fontLigatures;
+@@ -497,7 +500,8 @@ function resolveRenderLineInput(input: RenderLineInput): ResolvedRenderLineInput
+ 	if (input.renderWhitespace === RenderWhitespace.All ||
+ 		input.renderWhitespace === RenderWhitespace.Boundary ||
+ 		(input.renderWhitespace === RenderWhitespace.Selection && !!input.selectionsOnLine) ||
+-		(input.renderWhitespace === RenderWhitespace.Trailing && !input.continuesWithWrappedLine)
++		(input.renderWhitespace === RenderWhitespace.Trailing && !input.continuesWithWrappedLine) ||
++		(input.renderWhitespace === RenderWhitespace.SelectionAndTrailing && (!!input.selectionsOnLine || !input.continuesWithWrappedLine))
+ 	) {
+ 		tokens = _applyRenderWhitespace(input, lineContent, len, tokens);
+ 	}
+@@ -801,6 +805,8 @@ function _applyRenderWhitespace(input: RenderLineInput, lineContent: string, len
+ 	const selections = input.selectionsOnLine;
+ 	const onlyBoundary = (input.renderWhitespace === RenderWhitespace.Boundary);
+ 	const onlyTrailing = (input.renderWhitespace === RenderWhitespace.Trailing);
++	// selected whitespace, and trailing whitespace on lines that do not continue on a wrapped line
++	const selectionAndTrailing = (input.renderWhitespace === RenderWhitespace.SelectionAndTrailing);
+ 	const generateLinePartForEachWhitespace = (input.renderSpaceWidth !== input.spaceWidth);
+ 
+ 	const result: LinePart[] = [];
+@@ -859,7 +865,11 @@ function _applyRenderWhitespace(input: RenderLineInput, lineContent: string, len
+ 		}
+ 
+ 		// If rendering whitespace on selection, check that the charIndex falls within a selection
+-		if (isInWhitespace && selections) {
++		if (isInWhitespace && selectionAndTrailing) {
++			const inSelection = !!currentSelection && currentSelection.start <= charIndex && charIndex < currentSelection.endExclusive;
++			const trailing = !continuesWithWrappedLine && (lineIsEmptyOrWhitespace || charIndex > lastNonWhitespaceIndex);
++			isInWhitespace = inSelection || trailing;
++		} else if (isInWhitespace && selections) {
+ 			isInWhitespace = !!currentSelection && currentSelection.start <= charIndex && charIndex < currentSelection.endExclusive;
+ 		}
+ 
+diff --git a/src/vs/monaco.d.ts b/src/vs/monaco.d.ts
+index 59b4a0d99a17faa738bbb77026ac3ca8373daab9..ac688716a79c265b38ef919d87837dde76182bc4 100644
+--- a/src/vs/monaco.d.ts
++++ b/src/vs/monaco.d.ts
+@@ -3906,7 +3906,7 @@ declare namespace monaco.editor {
+ 		 * Enable rendering of whitespace.
+ 		 * Defaults to 'selection'.
+ 		 */
+-		renderWhitespace?: 'none' | 'boundary' | 'selection' | 'trailing' | 'all';
++		renderWhitespace?: 'none' | 'boundary' | 'selection' | 'trailing' | 'selectionAndTrailing' | 'all';
+ 		/**
+ 		 * Enable rendering of control characters.
+ 		 * Defaults to true.

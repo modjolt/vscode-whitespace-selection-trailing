@@ -1,0 +1,122 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.6",
+  "id": "whitespace-selection-trailing",
+  "title": "A selectionAndTrailing value for editor.renderWhitespace: whitespace is…",
+  "app": "microsoft/vscode",
+  "upstream": "https://github.com/microsoft/vscode",
+  "base": {
+    "ref": "1.151.0",
+    "sha": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "stock",
+      "run": "node .apex/mods/whitespace-selection-trailing/checks/whitespace.mjs stock",
+      "timeout": 300
+    },
+    {
+      "name": "svg",
+      "run": "node .apex/mods/whitespace-selection-trailing/checks/whitespace.mjs svg",
+      "timeout": 300
+    },
+    {
+      "name": "dom",
+      "run": "node .apex/mods/whitespace-selection-trailing/checks/whitespace.mjs dom",
+      "timeout": 300
+    },
+    {
+      "name": "live",
+      "run": "node .apex/mods/whitespace-selection-trailing/checks/whitespace.mjs live",
+      "timeout": 300
+    }
+  ],
+  "files": [
+    "src/vs/editor/browser/viewParts/editorViewGpu/editorViewTypes.ts",
+    "src/vs/editor/browser/viewParts/viewLines/viewLine.ts",
+    "src/vs/editor/browser/viewParts/viewLines/viewLineOptions.ts",
+    "src/vs/editor/browser/viewParts/whitespace/whitespace.ts",
+    "src/vs/editor/common/config/editorOptions.ts",
+    "src/vs/editor/common/viewLayout/viewLineRenderer.ts",
+    "src/vs/monaco.d.ts"
+  ],
+  "guards": [
+    "stock"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "svg",
+      "dom",
+      "live"
+    ],
+    "guards": [
+      "stock"
+    ],
+    "on": {
+      "version": "1.151.0",
+      "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "node": "24.22.3",
+      "date": "2026-12-19"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "1.151.0",
+      "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+      "content": "63ec3490ac9968025b9020070643a0cfa437bddf87aa1ba26faeb7cbd71fa305",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "stock",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "svg",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "dom",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "live",
+          "role": "proof",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-19",
+      "exact": true
+    }
+  },
+  "setup": {
+    "install": "mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" pnpm install --frozen-lockfile",
+    "test": "npm test",
+    "hints": [],
+    "build": "mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" node build/next/build-fast.ts"
+  },
+  "hash": "63ec3490ac9968025b9020070643a0cfa437bddf87aa1ba26faeb7cbd71fa305",
+  "listing": {
+    "description": "A selectionAndTrailing value for editor.renderWhitespace: whitespace is…, for microsoft/vscode 1.151.0. Community mod. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "vscode-mod",
+      "vscode",
+      "javascript"
+    ]
+  }
+}

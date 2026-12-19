@@ -1,0 +1,16 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/whitespace-selection-trailing.png",
+      "alt": "VS Code editor with editor.renderWhitespace set to selectionAndTrailing: line 2 is selected and shows dots for each space inside it, while lines 1 and 3 show dots for their trailing spaces and line 6 ",
+      "approved": true,
+      "size": 32743,
+      "sha256": "22e257f1a38120338fc18b1816d52583af85611947464ecb4983fd63ef523c00",
+      "record": {
+        "content": "63ec3490ac9968025b9020070643a0cfa437bddf87aa1ba26faeb7cbd71fa305",
+        "date": "2026-12-19"
+      }
+    }
+  ]
+}
